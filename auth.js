@@ -1,0 +1,239 @@
+// Nudge - inicio de sesión y sincronización con Supabase
+const SUPABASE_URL =" NEXT_PUBLIC_SUPABASE_URL=https://lzrqsergzaqtdeohnwxe.supabase.co";
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_j7K_fDcoBn6GEeStBWZSRg_wByPxmhR
+const SUPABASE_KEY = "sb_publishable_j7K_fDcoBn6GEeStBWZSRg_wByPxmhR";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let usuario = null;
+
+// ---------- Iniciar sesión, crear cuenta y salir ----------
+const pantallaLogin = document.getElementById("login");
+const formLogin = document.getElementById("formLogin");
+const loginEmail = document.getElementById("loginEmail");
+const loginPass = document.getElementById("loginPass");
+const loginMsg = document.getElementById("loginMsg");
+
+function traducir(mensaje) {
+    if (mensaje.includes("Invalid login credentials")) return "Correo o contraseña incorrectos";
+    if (mensaje.includes("at least 6")) return "La contraseña debe tener al menos 6 caracteres";
+    if (mensaje.includes("already registered")) return "Ese correo ya tiene cuenta, inicia sesión";
+    if (mensaje.includes("Email not confirmed")) return "Confirma tu correo antes de entrar";
+    return "Algo salió mal: " + mensaje;
+}
+
+formLogin.addEventListener("submit", async e => {
+    e.preventDefault();
+    loginMsg.textContent = "Entrando...";
+    const { error } = await sb.auth.signInWithPassword({
+        email: loginEmail.value.trim(),
+        password: loginPass.value
+    });
+    loginMsg.textContent = error ? traducir(error.message) : "";
+});
+
+document.getElementById("btnCrear").addEventListener("click", async () => {
+    if (!formLogin.reportValidity()) return;
+    loginMsg.textContent = "Creando cuenta...";
+    const { data, error } = await sb.auth.signUp({
+        email: loginEmail.value.trim(),
+        password: loginPass.value
+    });
+    if (error) {
+        loginMsg.textContent = traducir(error.message);
+    } else if (!data.session) {
+        loginMsg.textContent = "Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.";
+    } else {
+        loginMsg.textContent = "";
+    }
+});
+
+document.getElementById("btnSalir").addEventListener("click", async () => {
+    await sb.auth.signOut();
+});
+
+// ---------- Saber si hay sesión ----------
+function limpiarLocal() {
+    clearInterval(timer);
+    timer = null;
+    localStorage.removeItem("nudge_tareas");
+    localStorage.removeItem("nudge_sesiones");
+    localStorage.removeItem("nudge_enfoque");
+    tareas = [];
+    enfoque = null;
+    render();
+    llenarSelector();
+    pintarEnfoque();
+    pintarProgreso();
+}
+
+sb.auth.onAuthStateChange((evento, sesion) => {
+    usuario = sesion ? sesion.user : null;
+    pantallaLogin.hidden = !!usuario;
+
+    if (evento === "SIGNED_OUT") limpiarLocal();
+
+    if (usuario && (evento === "INITIAL_SESSION" || evento === "SIGNED_IN")) {
+        setTimeout(cargarNube, 0);
+    }
+});
+
+// ---------- Sincronización ----------
+function aLocal(iso) {
+    const d = new Date(iso);
+    const dos = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
+
+async function cargarNube() {
+    if (!usuario) return;
+
+    const { data: remotas, error } = await sb.from("tareas").select("*");
+    if (error) { console.error(error); return; }
+    const { data: remotasSes, error: errorSes } = await sb.from("sesiones").select("*");
+    if (errorSes) { console.error(errorSes); return; }
+
+    if (remotas.length === 0 && tareas.length > 0) {
+        await subirTodo();
+    } else {
+        tareas = remotas.map(r => ({
+            id: Number(r.id),
+            titulo: r.titulo,
+            categoria: r.categoria || "",
+            cuando: r.cuando ? aLocal(r.cuando) : "",
+            repite: r.repite || "no",
+            hecha: r.hecha,
+            hechaEn: r.hecha_en ? new Date(r.hecha_en).getTime() : null
+        })).sort((a, b) => b.id - a.id);
+        localStorage.setItem("nudge_tareas", JSON.stringify(tareas));
+    }
+
+    const locales = JSON.parse(localStorage.getItem("nudge_sesiones") || "[]");
+    if (remotasSes.length === 0 && locales.length > 0) {
+        await sb.from("sesiones").upsert(
+            locales.map(s => ({
+                user_id: usuario.id,
+                fin: new Date(s.fin).toISOString(),
+                ms: s.ms
+            })),
+            { onConflict: "user_id,fin" }
+        );
+    } else {
+        const lista = remotasSes.map(s => ({
+            fin: new Date(s.fin).getTime(),
+            ms: Number(s.ms)
+        }));
+        localStorage.setItem("nudge_sesiones", JSON.stringify(lista));
+    }
+
+    render();
+    llenarSelector();
+    pintarProgreso();
+}
+
+async function subirTodo() {
+    if (!usuario) return;
+
+    const filas = tareas.map(t => ({
+        user_id: usuario.id,
+        id: t.id,
+        titulo: t.titulo,
+        categoria: t.categoria || "",
+        cuando: t.cuando ? new Date(t.cuando).toISOString() : null,
+        repite: t.repite || "no",
+        hecha: !!t.hecha,
+        hecha_en: t.hechaEn ? new Date(t.hechaEn).toISOString() : null
+    }));
+
+    if (filas.length) {
+        const { error } = await sb.from("tareas").upsert(filas, { onConflict: "user_id,id" });
+        if (error) console.error(error);
+    }
+
+    const { data: nube } = await sb.from("tareas").select("id");
+    const locales = new Set(tareas.map(t => t.id));
+    const sobran = (nube || []).map(r => Number(r.id)).filter(id => !locales.has(id));
+    if (sobran.length) {
+        const { error } = await sb.from("tareas").delete().in("id", sobran);
+        if (error) console.error(error);
+    }
+}
+
+let esperaSync = null;
+window.nudgeSync = function () {
+    clearTimeout(esperaSync);
+    esperaSync = setTimeout(subirTodo, 600);
+};
+
+window.nudgeSesion = async function (fin, ms) {
+    if (!usuario) return;
+    const { error } = await sb.from("sesiones").upsert(
+        { user_id: usuario.id, fin: new Date(fin).toISOString(), ms: ms },
+        { onConflict: "user_id,fin" }
+    );
+    if (error) console.error(error);
+};
+// ---------- Ajustes ----------
+const ajCorreo = document.getElementById("ajCorreo");
+const ajAvatar = document.getElementById("ajAvatar");
+const ajNombre = document.getElementById("ajNombre");
+const ajMsg = document.getElementById("ajMsg");
+const saludo = document.getElementById("saludo");
+
+function mensajeAj(texto) {
+    ajMsg.textContent = texto;
+    setTimeout(() => {
+        if (ajMsg.textContent === texto) ajMsg.textContent = "";
+    }, 3500);
+}
+
+function pintarCuenta() {
+    const meta = usuario && usuario.user_metadata ? usuario.user_metadata : {};
+    const nombre = meta.nombre || "";
+    const correo = usuario ? usuario.email : "";
+    ajCorreo.textContent = correo;
+    ajNombre.value = nombre;
+    ajAvatar.textContent = (nombre || correo || "N").charAt(0).toUpperCase();
+    saludo.textContent = nombre ? "Hola, " + nombre : "";
+}
+
+sb.auth.onAuthStateChange(() => pintarCuenta());
+
+document.getElementById("formNombre").addEventListener("submit", async e => {
+    e.preventDefault();
+    const { error } = await sb.auth.updateUser({ data: { nombre: ajNombre.value.trim() } });
+    mensajeAj(error ? "No se pudo guardar el nombre" : "Nombre guardado");
+});
+
+document.getElementById("formPass").addEventListener("submit", async e => {
+    e.preventDefault();
+    const nueva = document.getElementById("ajPass").value;
+    const repite = document.getElementById("ajPass2").value;
+    if (nueva !== repite) {
+        mensajeAj("Las contraseñas no coinciden");
+        return;
+    }
+    const { error } = await sb.auth.updateUser({ password: nueva });
+    if (error) {
+        mensajeAj(traducir(error.message));
+        return;
+    }
+    e.target.reset();
+    mensajeAj("Contraseña actualizada");
+});
+
+document.getElementById("btnCambiar").addEventListener("click", async () => {
+    await sb.auth.signOut();
+    loginEmail.value = "";
+    loginPass.value = "";
+    setTimeout(() => loginEmail.focus(), 150);
+});
+
+document.getElementById("btnBorrarTodo").addEventListener("click", () => {
+    if (!confirm("¿Borrar todas tus tareas? Esto no se puede deshacer.")) return;
+    tareas = [];
+    guardar();
+    render();
+    llenarSelector();
+    pintarProgreso();
+    mensajeAj("Tareas borradas");
+});

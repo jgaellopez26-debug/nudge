@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2e4d3a">
+    <title>Nudge</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+</head>
+<body>
+    <main>
+        <section id="hoy" class="pantalla activa">
+            <header>
+                <p class="fecha" id="fecha"></p>
+                <h1>Hoy</h1>
+                <p class="saludo" id="saludo"></p>
+            </header>
+
+            <form id="captura" class="captura">
+                <input type="text" id="nueva" placeholder="¿Qué no quieres olvidar?" required>
+
+                <div class="chips">
+                    <button type="button" data-cat="Trabajo">Trabajo</button>
+                    <button type="button" data-cat="Estudio">Estudio</button>
+                    <button type="button" data-cat="Personal">Personal</button>
+                    <button type="button" data-cat="Bienestar">Bienestar</button>
+                </div>
+
+                <input type="datetime-local" id="cuando">
+
+                <select id="repite">
+                    <option value="no">No se repite</option>
+                    <option value="dia">Cada día</option>
+                    <option value="semana">Cada semana</option>
+                </select>
+
+                <button type="submit">Añadir</button>
+            </form>
+
+            <div class="pestanas">
+                <button data-filtro="todas">Todas</button>
+                <button data-filtro="pendientes">Pendientes</button>
+                <button data-filtro="hechas">Hechas</button>
+            </div>
+
+            <ul id="lista"></ul>
+        </section>
+
+        <section id="enfoque" class="pantalla">
+            <header>
+                <p class="fecha">Una cosa a la vez</p>
+                <h1>Enfoque</h1>
+            </header>
+
+            <div class="enfoque-card">
+                <select id="tareaEnfoque">
+                    <option value="">Elige una tarea</option>
+                </select>
+
+                <div class="reloj" id="reloj">25:00</div>
+
+                <div class="ajuste" id="ajuste">
+                    <label>Horas
+                        <input type="number" id="horas" min="0" value="0">
+                    </label>
+                    <label>Minutos
+                        <input type="number" id="minutos" min="0" value="25">
+                    </label>
+                </div>
+
+                <div class="presets" id="presets">
+                    <button type="button" data-min="15">15 min</button>
+                    <button type="button" data-min="25">25 min</button>
+                    <button type="button" data-min="50">50 min</button>
+                </div>
+
+                <div class="controles">
+                    <button type="button" id="btnIniciar">Iniciar</button>
+                    <button type="button" id="btnPausar" hidden>Pausar</button>
+                    <button type="button" id="btnReiniciar" class="secundario">Reiniciar</button>
+                </div>
+
+                <div class="fin" id="fin" hidden>
+                    <p>¡Tiempo cumplido!</p>
+                    <div class="opciones-fin">
+                        <button type="button" id="finHecha">Marcar hecha</button>
+                        <button type="button" id="finDescanso">Descanso</button>
+                        <button type="button" id="finOtra">Otra ronda</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="progreso" class="pantalla">
+    <header>
+        <p class="fecha">Tu avance</p>
+        <h1>Progreso</h1>
+    </header>
+
+    <div class="stat stat-verde">
+        <p class="stat-titulo">Tareas completadas</p>
+        <div class="stat-fila">
+            <div><strong id="tareasHoy">0</strong><span>Hoy</span></div>
+            <div><strong id="tareasSemana">0</strong><span>Semana</span></div>
+            <div><strong id="tareasMes">0</strong><span>Mes</span></div>
+        </div>
+    </div>
+
+    <div class="stat stat-lima">
+        <p class="stat-titulo">Tiempo enfocado</p>
+        <div class="stat-fila">
+            <div><strong id="tiempoHoy">0 min</strong><span>Hoy</span></div>
+            <div><strong id="tiempoSemana">0 min</strong><span>Semana</span></div>
+            <div><strong id="tiempoMes">0 min</strong><span>Mes</span></div>
+        </div>
+    </div>
+
+    <div class="stat stat-racha">
+        <p class="stat-titulo">Racha</p>
+        <p class="racha"><strong id="racha">0</strong> días seguidos</p>
+    </div>
+
+    <div class="stat stat-cal">
+        <p class="stat-titulo" id="mesTitulo">Calendario</p>
+        <div class="cal-semana">
+            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+        </div>
+        <div class="cal" id="calendario"></div>
+    </div>
+</section>
+
+<section id="ajustes" class="pantalla">
+    <header>
+        <p class="fecha">Tu cuenta</p>
+        <h1>Ajustes</h1>
+    </header>
+
+    <p class="ajuste-msg" id="ajMsg"></p>
+
+    <div class="cuenta">
+        <div class="avatar" id="ajAvatar">N</div>
+        <div class="cuenta-datos">
+            <strong>Sesión iniciada como</strong>
+            <span id="ajCorreo"></span>
+        </div>
+    </div>
+
+    <div class="ajuste-card">
+        <h2>Tu nombre</h2>
+        <form id="formNombre">
+            <input type="text" id="ajNombre" placeholder="¿Cómo te llamas?" maxlength="30">
+            <button type="submit" class="btn-verde">Guardar nombre</button>
+        </form>
+    </div>
+
+    <div class="ajuste-card">
+        <h2>Cambiar contraseña</h2>
+        <form id="formPass">
+            <input type="password" id="ajPass" placeholder="Nueva contraseña (mínimo 6)" minlength="6" required autocomplete="new-password">
+            <input type="password" id="ajPass2" placeholder="Repite la contraseña" minlength="6" required autocomplete="new-password">
+            <button type="submit" class="btn-verde">Actualizar contraseña</button>
+        </form>
+    </div>
+
+    <div class="ajuste-card">
+        <h2>Sesión</h2>
+        <button type="button" id="btnCambiar" class="btn-borde">Cambiar de cuenta</button>
+        <button type="button" id="btnSalir" class="btn-borde">Cerrar sesión</button>
+    </div>
+
+    <div class="ajuste-card">
+        <h2>Zona de cuidado</h2>
+        <button type="button" id="btnBorrarTodo" class="btn-peligro">Borrar todas mis tareas</button>
+    </div>
+</section>
+
+    </main>
+
+    <nav class="barra">
+        <button data-ir="hoy">Hoy</button>
+        <button data-ir="enfoque">Enfoque</button>
+        <button data-ir="progreso">Progreso</button>
+        <button data-ir="ajustes">Ajustes</button>
+    </nav>
+
+    <section id="login" class="login" hidden>
+    <div class="login-card">
+        <img src="icon.svg" alt="Nudge" class="login-logo">
+        <h1>Nudge</h1>
+        <p class="login-sub">Entra para guardar tus tareas y verlas en todos tus aparatos.</p>
+
+        <form id="formLogin">
+            <input type="email" id="loginEmail" placeholder="Correo" autocomplete="email" required>
+            <input type="password" id="loginPass" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" required minlength="6">
+            <button type="submit" class="btn-principal">Iniciar sesión</button>
+            <button type="button" id="btnCrear" class="btn-secundario">Crear cuenta</button>
+        </form>
+
+        <p class="login-msg" id="loginMsg"></p>
+    </div>
+</section>
+
+<div id="menu-tarea" class="modal oculto">
+  <button id="menu-editar" class="menu-opcion">Editar tarea</button>
+</div>
+<div id="modal-editar" class="modal oculto">
+    <div class="modal-caja">
+        <h3>Editar tarea</h3>
+        <input type="text" id="editar-texto">
+        <div class="editar-chips" id="editar-chips"></div>
+        <input type="datetime-local" id="editar-cuando">
+        <select id="editar-repite"></select>
+        <div class="modal-botones">
+            <button id="editar-cancelar">Cancelar</button>
+            <button id="editar-guardar">Guardar</button>
+        </div>
+    </div>
+</div>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script src="auth.js"></script>
+   
+</body>
+</html>
