@@ -1,6 +1,6 @@
 {
-  "name": "Nudge",
-  "short_name": "Nudge",
+  "name": "Noted",
+  "short_name": "Noted",
   "description": "Captura tus tareas y enfócate en una cosa a la vez",
   "start_url": "./",
   "scope": "./",
