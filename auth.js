@@ -1,7 +1,6 @@
 // Nudge - inicio de sesión y sincronización con Supabase
-const SUPABASE_URL =" NEXT_PUBLIC_SUPABASE_URL=https://lzrqsergzaqtdeohnwxe.supabase.co";
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_j7K_fDcoBn6GEeStBWZSRg_wByPxmhR
-const SUPABASE_KEY = "sb_publishable_j7K_fDcoBn6GEeStBWZSRg_wByPxmhR";
+const SUPABASE_URL ="https://vzjfdgwxpjaifksqrrle.supabase.co";
+const SUPABASE_KEY = "sb_publishable_myL00iQAdGMyp5nFSHjHYA_BHERHn4i";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuario = null;
