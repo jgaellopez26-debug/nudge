@@ -1,4 +1,4 @@
-// Nudge - service worker (modo app instalable y uso sin conexión)
+// Noted - service worker (modo app instalable y uso sin conexión)
 const CACHE = "nudge-v1";
 const ARCHIVOS = [
     "./",
